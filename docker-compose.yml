@@ -14,7 +14,7 @@ services:
 
   # Serviço 1: Banco de Dados
   aeroguard-db:
-    image: hnrq7/aeroguard-db:1.6
+    image: hnrq7/aeroguard-db:1.7
     container_name: aeroguard-db
     restart: always
     environment:
@@ -34,13 +34,31 @@ services:
 
   # Serviço 2: Site e dashboard
   aeroguard-site:
-    image: hnrq7/aeroguard-site:1.8
+    image: hnrq7/aeroguard-site:1.9
     container_name: aeroguard-site
     restart: always
     ports:
       - "8080:8080"
     env_file:
       - .env
+    depends_on:
+      aeroguard-db:
+        condition: service_healthy
+    networks:
+      - aeroguard-net
+
+  # Serviço 3: Worker de Análise Preditiva
+  aeroguard-preditivo:
+    image: hnrq7/aeroguard-preditivo:1.0
+    container_name: aeroguard-preditivo
+    restart: always
+    environment:
+      DB_HOST: aeroguard-db
+      DB_PORT: 3306
+      DB_DATABASE: AeroGuard
+      DB_USER: ${DB_USER:-aeroguard_user}
+      DB_PASSWORD: ${DB_PASSWORD:-AeroGuard@2026}
+      WORKER_INTERVALO_SEG: 60
     depends_on:
       aeroguard-db:
         condition: service_healthy
